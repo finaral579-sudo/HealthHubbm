@@ -1,0 +1,177 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation schemas
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email'])
+        && data.keys().size() >= 2
+        && data.uid is string
+        && data.uid.size() <= 128
+        && data.email is string
+        && data.email.size() <= 128;
+    }
+
+    function isValidFamilyMember(data) {
+      return data.keys().hasAll(['name', 'relation', 'initials', 'cardSuffix', 'bloodGroup', 'age', 'sex', 'allergies', 'emergency', 'vitalMetrics'])
+        && data.name is string && data.name.size() <= 100
+        && data.relation is string && data.relation.size() <= 50
+        && data.initials is string && data.initials.size() <= 5
+        && data.cardSuffix is string && data.cardSuffix.size() <= 10
+        && data.bloodGroup is string && data.bloodGroup.size() <= 5
+        && data.age is number && data.age >= 0 && data.age <= 150
+        && data.sex is string && data.sex.size() <= 10
+        && data.allergies is string && data.allergies.size() <= 200
+        && data.emergency is string && data.emergency.size() <= 100
+        && data.vitalMetrics is list && data.vitalMetrics.size() <= 10;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll(['memberId', 'doctorId', 'doctorName', 'spec', 'initials', 'slot', 'createdAt'])
+        && data.memberId is string && data.memberId.size() <= 128
+        && data.doctorId is number
+        && data.doctorName is string && data.doctorName.size() <= 100
+        && data.spec is string && data.spec.size() <= 100
+        && data.initials is string && data.initials.size() <= 5
+        && data.slot is string && data.slot.size() <= 20;
+    }
+
+    function isValidReminder(data) {
+      return data.keys().hasAll(['memberId', 'name', 'dose', 'time', 'taken', 'createdAt'])
+        && data.memberId is string && data.memberId.size() <= 128
+        && data.name is string && data.name.size() <= 100
+        && data.dose is string && data.dose.size() <= 100
+        && data.time is string && data.time.size() <= 10
+        && data.taken is bool;
+    }
+
+    function isValidStreak(data) {
+      return data.keys().hasAll(['memberId', 'streakCount'])
+        && data.memberId is string && data.memberId.size() <= 128
+        && data.streakCount is number && data.streakCount >= 0;
+    }
+
+    function isValidPharmacyOrder(data) {
+      return data.keys().hasAll(['itemsCount', 'totalAmount', 'createdAt'])
+        && data.itemsCount is number && data.itemsCount >= 0
+        && data.totalAmount is number && data.totalAmount >= 0;
+    }
+
+    function isValidTestBooking(data) {
+      return data.keys().hasAll(['memberId', 'testId', 'testName', 'placeLabel', 'slot', 'createdAt'])
+        && data.memberId is string && data.memberId.size() <= 128
+        && data.testId is number
+        && data.testName is string && data.testName.size() <= 100
+        && data.placeLabel is string && data.placeLabel.size() <= 100
+        && data.slot is string && data.slot.size() <= 20;
+    }
+
+    function isValidMedicalRecord(data) {
+      return data.keys().hasAll(['memberId', 'title', 'by', 'date', 'type', 'status', 'note', 'createdAt'])
+        && data.memberId is string && data.memberId.size() <= 128
+        && data.title is string && data.title.size() <= 100
+        && data.by is string && data.by.size() <= 100
+        && data.date is string && data.date.size() <= 20
+        && data.type is string && data.type.size() <= 30
+        && data.status is string && data.status.size() <= 20
+        && data.note is string && data.note.size() <= 1000;
+    }
+
+    function isValidVitalReading(data) {
+      return data.keys().hasAll(['memberId', 'metric', 'date', 'createdAt'])
+        && data.memberId is string && data.memberId.size() <= 128
+        && data.metric is string && data.metric.size() <= 20
+        && data.date is string && data.date.size() <= 20;
+    }
+
+    // Main user records match path
+    match /users/{userId} {
+      allow read, get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) 
+        && incoming().uid == existing().uid; // immutable uid
+      allow delete: if isOwner(userId);
+
+      match /familyMembers/{memberId} {
+        allow read, get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(memberId) && isValidFamilyMember(incoming());
+        allow update: if isOwner(userId) && isValidId(memberId) && isValidFamilyMember(incoming());
+        allow delete: if isOwner(userId) && isValidId(memberId);
+      }
+
+      match /appointments/{apptId} {
+        allow read, get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(apptId) && isValidAppointment(incoming());
+        allow update: if isOwner(userId) && isValidId(apptId) && isValidAppointment(incoming());
+        allow delete: if isOwner(userId) && isValidId(apptId);
+      }
+
+      match /reminders/{reminderId} {
+        allow read, get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reminderId) && isValidReminder(incoming());
+        allow update: if isOwner(userId) && isValidId(reminderId) && isValidReminder(incoming())
+          && (incoming().diff(existing()).affectedKeys().hasOnly(['taken'])); // Only taken state changes on check
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+
+      match /streaks/{streakId} {
+        allow read, get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(streakId) && isValidStreak(incoming());
+        allow delete: if isOwner(userId) && isValidId(streakId);
+      }
+
+      match /orders/{orderId} {
+        allow read, get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(orderId) && isValidPharmacyOrder(incoming());
+        allow update, delete: if false; // Orders are immutable once placed
+      }
+
+      match /testBookings/{bookingId} {
+        allow read, get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(bookingId) && isValidTestBooking(incoming());
+        allow update: if isOwner(userId) && isValidId(bookingId) && isValidTestBooking(incoming());
+        allow delete: if isOwner(userId) && isValidId(bookingId);
+      }
+
+      match /records/{recordId} {
+        allow read, get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(recordId) && isValidMedicalRecord(incoming());
+        allow update: if isOwner(userId) && isValidId(recordId) && isValidMedicalRecord(incoming());
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+
+      match /vitals/{vitalId} {
+        allow read, get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(vitalId) && isValidVitalReading(incoming());
+        allow update: if isOwner(userId) && isValidId(vitalId) && isValidVitalReading(incoming());
+        allow delete: if isOwner(userId) && isValidId(vitalId);
+      }
+    }
+  }
+}

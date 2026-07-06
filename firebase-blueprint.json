@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile document",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "email"]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "A family member associated with the user",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "relation": { "type": "string" },
+        "initials": { "type": "string" },
+        "cardSuffix": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "age": { "type": "number" },
+        "sex": { "type": "string" },
+        "allergies": { "type": "string" },
+        "emergency": { "type": "string" },
+        "vitalMetrics": { "type": "array" }
+      },
+      "required": ["name", "relation", "initials", "cardSuffix", "bloodGroup", "age", "sex", "allergies", "emergency", "vitalMetrics"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "An appointment booked with a doctor",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string" },
+        "doctorId": { "type": "number" },
+        "doctorName": { "type": "string" },
+        "spec": { "type": "string" },
+        "initials": { "type": "string" },
+        "slot": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["memberId", "doctorId", "doctorName", "spec", "initials", "slot", "createdAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "A medication reminder",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string" },
+        "name": { "type": "string" },
+        "dose": { "type": "string" },
+        "time": { "type": "string" },
+        "taken": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["memberId", "name", "dose", "time", "taken", "createdAt"]
+    },
+    "Streak": {
+      "title": "Streak",
+      "description": "Streak tracker for medication adherence",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string" },
+        "streakCount": { "type": "number" }
+      },
+      "required": ["memberId", "streakCount"]
+    },
+    "PharmacyOrder": {
+      "title": "PharmacyOrder",
+      "description": "Order placed in the pharmacy",
+      "type": "object",
+      "properties": {
+        "itemsCount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["itemsCount", "totalAmount", "createdAt"]
+    },
+    "TestBooking": {
+      "title": "TestBooking",
+      "description": "Booking for a lab test or scan",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string" },
+        "testId": { "type": "number" },
+        "testName": { "type": "string" },
+        "placeLabel": { "type": "string" },
+        "slot": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["memberId", "testId", "testName", "placeLabel", "slot", "createdAt"]
+    },
+    "MedicalRecord": {
+      "title": "MedicalRecord",
+      "description": "Prescription, consultation report, or lab report",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string" },
+        "title": { "type": "string" },
+        "by": { "type": "string" },
+        "date": { "type": "string" },
+        "type": { "type": "string" },
+        "status": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["memberId", "title", "by", "date", "type", "status", "note", "createdAt"]
+    },
+    "VitalReading": {
+      "title": "VitalReading",
+      "description": "A single vital reading",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string" },
+        "metric": { "type": "string" },
+        "date": { "type": "string" },
+        "value": { "type": "number" },
+        "systolic": { "type": "number" },
+        "diastolic": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["memberId", "metric", "date", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/users/{userId}/familyMembers/{memberId}": {
+      "schema": "FamilyMember",
+      "description": "Family members for this user"
+    },
+    "/users/{userId}/appointments/{apptId}": {
+      "schema": "Appointment",
+      "description": "Appointments for this user"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": "Reminder",
+      "description": "Medication reminders for this user"
+    },
+    "/users/{userId}/streaks/{streakId}": {
+      "schema": "Streak",
+      "description": "Streaks per family member"
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": "PharmacyOrder",
+      "description": "Pharmacy orders for this user"
+    },
+    "/users/{userId}/testBookings/{bookingId}": {
+      "schema": "TestBooking",
+      "description": "Lab test bookings for this user"
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": "MedicalRecord",
+      "description": "Medical records, reports, prescriptions"
+    },
+    "/users/{userId}/vitals/{vitalId}": {
+      "schema": "VitalReading",
+      "description": "Vital readings for this user's family members"
+    }
+  }
+}
